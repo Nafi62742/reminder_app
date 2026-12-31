@@ -90,13 +90,15 @@ flutter_launcher_icons:
   adaptive_icon_background: "assets/icon/app_icon_launcher.png"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
 
+# The first frame of SplashView: the same logo, 192 dp wide, on the same blue
+# (SplashColors.launch), so the logo just moves on from here. The pictures come
+# from tool/make_splash_logo.py.
 flutter_native_splash:
-  color: "#031A5E"
-  image: assets/icon/splash_icon.png
+  color: "#0C40A3"
+  image: assets/icon/splash_logo.png
   android_12:
-    color: "#031A5E"
-    icon_background_color: "#031A5E"
-    image: assets/icon/app_icon_launcher.png
+    color: "#0C40A3"
+    image: assets/icon/splash_android12.png
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

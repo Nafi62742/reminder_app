@@ -26,6 +26,7 @@ lib/
 │   ├── models/                  # ReminderModel, ScheduleItemModel, WorkoutItemModel
 │   └── repositories/             # ReminderRepository, ScheduleRepository, WorkoutRepository
 ├── modules/
+│   ├── splash/                     # animated start, continues the native launch screen
 │   ├── onboarding/                 # first-run name capture
 │   ├── shell/                      # bottom-nav shell hosting the 4 tabs
 │   ├── reminders/                  # tab 0 — list, add/edit form, history

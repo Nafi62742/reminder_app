@@ -25,6 +25,8 @@ Future<void> main() async {
   await Get.putAsync(() => NotificationService().init());
   Get.put(AppThemeController(storageService));
 
+  await SplashView.loadLogo();
+
   final nextRoute = storageService.userName == null
       ? AppRoutes.onboarding
       : AppRoutes.main;

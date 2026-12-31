@@ -24,6 +24,8 @@ class AppPages {
       name: AppRoutes.onboarding,
       page: () => const OnboardingView(),
       binding: OnboardingBinding(),
+      // Fades in from the splash screen.
+      transition: Transition.fadeIn,
     ),
     GetPage(
       name: AppRoutes.main,

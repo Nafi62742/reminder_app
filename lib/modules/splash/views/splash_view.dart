@@ -1,178 +1,277 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_constants.dart';
-
 import '../../../app/routes/app_routes.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/notification_service.dart';
+import '../../shell/views/main_shell_view.dart';
+import '../widgets/splash_backdrop.dart';
+import '../widgets/splash_exit_route.dart';
+import '../widgets/splash_painters.dart';
 
-/// Brief branded pause shown while the native launch screen hands off to
-/// Flutter. Native Android launch screens can only show a static
-/// image/color (no dynamic text), so this is the only way to show the app
-/// name at startup — a simple placeholder until real branding exists.
+/// The app's logo and name while it starts, in the style of VaultBook.
+///
+/// The first frame is the phone's own launch screen: the round logo in the
+/// middle of one plain blue. Light passes over the logo while it shrinks and
+/// moves up to its place, where rings of light go out from it. The blue rolls
+/// up behind it like a wave into a curved header, and the name comes in. Then
+/// the main screen slides up over it all.
 class SplashView extends StatefulWidget {
   const SplashView({super.key, required this.nextRoute});
 
   final String nextRoute;
 
+  static const String logoAsset = 'assets/icon/splash_logo.png';
+
+  /// How long everything moves, and how long the splash stays in all.
+  static const motion = Duration(milliseconds: 2100);
+  static const duration = Duration(milliseconds: 2300);
+
+  /// Radius of the logo on the phone's launch screen: the largest circle
+  /// Android allows there is 192 wide.
+  static const launchRadius = 96.0;
+
+  /// Reads the logo before the first frame. Without it that frame would have
+  /// an empty circle, and the launch screen's logo would blink.
+  static Future<void> loadLogo() {
+    final done = Completer<void>();
+    final stream =
+        const AssetImage(logoAsset).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    void finish() {
+      if (!done.isCompleted) done.complete();
+      stream.removeListener(listener);
+    }
+
+    listener = ImageStreamListener(
+      (image, _) {
+        image.dispose();
+        finish();
+      },
+      onError: (_, _) => finish(),
+    );
+    stream.addListener(listener);
+    return done.future;
+  }
+
   @override
   State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends State<SplashView> {
-  double _opacity = 0.0;
-  double _scale = 0.8;
+class _SplashViewState extends State<SplashView>
+    with SingleTickerProviderStateMixin {
+  static const _curve = 115.0;
+
+  late final AnimationController _motion =
+      AnimationController(vsync: this, duration: SplashView.motion);
+  Timer? _timer;
+
+  Animation<double> _part(int from, int to, Curve curve) {
+    final all = SplashView.motion.inMilliseconds;
+    return CurvedAnimation(
+      parent: _motion,
+      curve: Interval(from / all, to / all, curve: curve),
+    );
+  }
+
+  /// From the launch screen's one blue to the gradient.
+  late final _gradient = _part(0, 400, Curves.easeInOutCubic);
+  late final _shine = _part(60, 700, Curves.easeInOut);
+
+  /// The logo shrinking and going to its place.
+  late final _shrink = _part(200, 950, Curves.easeInOutCubic);
+  late final _rings = _part(850, 1850, Curves.linear);
+
+  /// The blue rolling up into the header, once the logo is in its place.
+  late final _rollUp = _part(1000, 2100, Curves.easeInOutSine);
+  late final _name = _part(1650, 2050, Curves.easeOutCubic);
+  late final _tagline = _part(1750, 2100, Curves.easeOutCubic);
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      if (mounted) {
-        setState(() {
-          _opacity = 1.0;
-          _scale = 1.0;
-        });
-      }
-    });
-    Future.delayed(const Duration(milliseconds: 1600), () {
-      if (!mounted) return;
-      if (Get.isRegistered<NotificationService>()) {
-        final notifService = Get.find<NotificationService>();
-        final reminderId = notifService.launchedReminderId;
-        if (reminderId != null) {
-          notifService.launchedReminderId = null;
-          Get.offAllNamed(AppRoutes.main);
-          Get.toNamed(AppRoutes.alarmRinging, arguments: reminderId);
-          return;
-        }
-      }
+    final reminderId = _takeLaunchedReminder();
+    if (reminderId != null) {
+      // A ringing alarm doesn't wait for the splash.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Get.offAllNamed(AppRoutes.main);
+        Get.toNamed(AppRoutes.alarmRinging, arguments: reminderId);
+      });
+      return;
+    }
+    _timer = Timer(SplashView.duration, _goOn);
+  }
+
+  int? _takeLaunchedReminder() {
+    if (!Get.isRegistered<NotificationService>()) return null;
+    final service = Get.find<NotificationService>();
+    final reminderId = service.launchedReminderId;
+    service.launchedReminderId = null;
+    return reminderId;
+  }
+
+  void _goOn() {
+    if (widget.nextRoute != AppRoutes.main) {
       Get.offAllNamed(widget.nextRoute);
-    });
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      SplashExitRoute<void>(
+        settings: const RouteSettings(name: AppRoutes.main),
+        reducedMotion: MediaQuery.disableAnimationsOf(context),
+        builder: (_) => const MainShellView(),
+      ),
+      (_) => false,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.value = 1;
+    } else if (_motion.isDismissed) {
+      _motion.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _motion.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final header = size.height * 0.36;
+    // Not larger on a tablet, where the logo would grow instead of shrink.
+    final radius = math.min(size.width * 0.1575, 76.0);
+    final overhang = radius * 1.2;
+    final start = size.height / 2;
+    final end = top + header + overhang - radius;
 
-    final primaryHsl = HSLColor.fromColor(colorScheme.primary);
-    final hue = primaryHsl.hue;
-
-    Color firstColor;
-    Color secondColor;
-
-    if (isDark) {
-      if (hue >= 190 && hue <= 250) {
-        // Midnight Theme (Blue/Purple dark)
-        firstColor = const Color(0xFF162A45);
-        secondColor = colorScheme.primary;
-      } else if (hue >= 80 && hue <= 140) {
-        // Forest Theme (Dark mode green)
-        firstColor = const Color(0xFF14331A);
-        secondColor = colorScheme.primary;
-      } else if (hue <= 35 || hue >= 340) {
-        // Sunset Theme (Dark mode orange)
-        firstColor = const Color(0xFF5D1105);
-        secondColor = colorScheme.primary;
-      } else {
-        firstColor = colorScheme.primary;
-        secondColor = primaryHsl.withLightness((primaryHsl.lightness + 0.15).clamp(0.0, 1.0)).toColor();
-      }
-    } else {
-      if (hue >= 190 && hue <= 250) {
-        // Ocean Theme (Blue light)
-        firstColor = const Color(0xFF0D47A1);
-        secondColor = colorScheme.primary;
-      } else if (hue >= 80 && hue <= 140) {
-        // Forest Theme (Green light)
-        firstColor = const Color(0xFF1B5E20);
-        secondColor = colorScheme.primary;
-      } else if (hue <= 35 || hue >= 340) {
-        // Sunset Theme (Orange/Red light)
-        firstColor = const Color(0xFFBF360C);
-        secondColor = colorScheme.primary;
-      } else {
-        firstColor = colorScheme.primary;
-        secondColor = primaryHsl.withLightness((primaryHsl.lightness + 0.15).clamp(0.0, 1.0)).toColor();
-      }
-    }
-
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              firstColor,
-              secondColor,
-            ],
-          ),
-        ),
-        child: Center(
-          child: AnimatedScale(
-            scale: _scale,
-            duration: const Duration(milliseconds: 800),
-            curve: Curves.easeOutBack,
-            child: AnimatedOpacity(
-              opacity: _opacity,
-              duration: const Duration(milliseconds: 800),
-              curve: Curves.easeInOut,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // White status bar icons, on the blue.
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Material(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const SplashBackdrop(),
+            SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 28),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 160,
-                    height: 160,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(36),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 32,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    padding: EdgeInsets.zero,
-                    child: Image.asset(
-                      'assets/icon/splash_icon.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.notifications_active_rounded,
-                        size: 160,
-                        color: Colors.white,
+                  SizedBox(height: top + header + overhang + 20),
+                  _RiseIn(
+                    animation: _name,
+                    child: Text(
+                      AppConstants.appName,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontSize: 38,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.9,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 28),
-                  const Text(
-                    AppConstants.appName,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Your daily reminder companion',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.80),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
+                  _RiseIn(
+                    animation: _tagline,
+                    child: Text(
+                      'Your daily reminder companion',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
+            CustomPaint(
+              painter: SplashBluePainter(
+                motion: _motion,
+                plain: () => 1 - _gradient.value,
+                // Its curve and wave start below the screen.
+                height: () =>
+                    top +
+                    lerpDouble(size.height + _curve + 24, header, _rollUp.value)!,
+                wave: () => math.sin(_rollUp.value * math.pi),
+                statusBar: top,
+                radius: _curve,
+              ),
+            ),
+            CustomPaint(
+              painter: LogoRingsPainter(
+                rings: _rings,
+                center: Offset(size.width / 2, end),
+                radius: radius,
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _shrink,
+              builder: (context, logo) => Positioned(
+                left: size.width / 2 - radius,
+                top: lerpDouble(start, end, _shrink.value)! - radius,
+                child: Transform.scale(
+                  scale: lerpDouble(
+                    SplashView.launchRadius / radius,
+                    1,
+                    _shrink.value,
+                  )!,
+                  child: logo,
+                ),
+              ),
+              child: CustomPaint(
+                foregroundPainter: LogoShinePainter(_shine),
+                child: CircleAvatar(
+                  radius: radius,
+                  backgroundColor: SplashColors.logoBack,
+                  backgroundImage: const AssetImage(SplashView.logoAsset),
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Fades its child in while it rises a little into its place.
+class _RiseIn extends StatelessWidget {
+  const _RiseIn({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: animation,
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, 26 * (1 - animation.value)),
+          child: child,
+        ),
+        child: child,
       ),
     );
   }
