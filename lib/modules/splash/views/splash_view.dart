@@ -120,14 +120,20 @@ class _SplashViewState extends State<SplashView>
       Get.offAllNamed(widget.nextRoute);
       return;
     }
-    Navigator.of(context).pushAndRemoveUntil(
-      SplashExitRoute<void>(
-        settings: const RouteSettings(name: AppRoutes.main),
-        reducedMotion: MediaQuery.disableAnimationsOf(context),
-        builder: (_) => const MainShellView(),
-      ),
-      (_) => false,
+    final navigator = Navigator.of(context);
+    final main = SplashExitRoute<void>(
+      settings: const RouteSettings(name: AppRoutes.main),
+      reducedMotion: MediaQuery.disableAnimationsOf(context),
+      builder: (_) => const MainShellView(),
     );
+    final splash = ModalRoute.of(context)!;
+    if (splash.isCurrent) {
+      navigator.pushAndRemoveUntil(main, (_) => false);
+    } else {
+      // An alarm was opened over the splash: it stays, with the main screen
+      // below it.
+      navigator.replace(oldRoute: splash, newRoute: main);
+    }
   }
 
   @override

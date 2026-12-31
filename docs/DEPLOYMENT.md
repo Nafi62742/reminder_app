@@ -7,9 +7,10 @@ Android/iOS binaries below.
 ## Prerequisites
 
 - Flutter SDK matching the `environment.sdk` constraint in `pubspec.yaml`
-  (`^3.5.2`).
+  (`^3.12.0`).
 - Android: Android Studio / command-line SDK tools, a configured
-  `android/local.properties`.
+  `android/local.properties`. The build uses Gradle 9.5, Android Gradle Plugin
+  9.3 and compile SDK 37; the app runs on Android 7.0 (API 24) and newer.
 - iOS: Xcode + CocoaPods, on macOS, with a valid Apple signing
   identity/provisioning profile for anything beyond a simulator build.
 
@@ -29,31 +30,26 @@ flutter build apk --release
 
 Output: `build/app/outputs/flutter-apk/app-release.apk`.
 
-**Current signing state**: `android/app/build.gradle.kts` signs the
-`release` build type with the **debug** signing config —
-see the `TODO` comments there. That's fine for sideloading the APK onto
-your own device, but **it is not suitable for the Play Store** or for
-distributing a build you expect to update later (Android requires the same
-signing key across updates).
+**Signing**: `android/app/build.gradle.kts` reads the release key from
+`android/key.properties` (not in git):
 
-To set up real release signing:
+```properties
+storePassword=<password>
+keyPassword=<password>
+keyAlias=remindly
+storeFile=/absolute/path/to/remindly-release.jks
+```
 
-1. Generate a keystore:
-   ```bash
-   keytool -genkey -v -keystore ~/reminder-app-release.jks \
-     -keyalg RSA -keysize 2048 -validity 10000 -alias reminder_app
-   ```
-2. Create `android/key.properties` (do **not** commit this file):
-   ```properties
-   storePassword=<password>
-   keyPassword=<password>
-   keyAlias=reminder_app
-   storeFile=/absolute/path/to/reminder-app-release.jks
-   ```
-3. Wire it into `android/app/build.gradle.kts` — load `key.properties`, add a
-   `signingConfigs.create("release")` block reading those four values, and
-   point `buildTypes.release.signingConfig` at it instead of
-   `signingConfigs.getByName("debug")`.
+Without that file, release builds are signed with the computer's **debug** key.
+Such a build can't update an app signed with the release key, and the Play
+Store refuses it. Keep a backup of the `.jks` and its password: updates to an
+installed app must be signed with the same key.
+
+Check which key signed an APK:
+
+```bash
+apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+```
 
 ### Android App Bundle (for Play Store)
 
@@ -62,17 +58,17 @@ flutter build appbundle --release
 ```
 
 Output: `build/app/outputs/bundle/release/app-release.aab`. Requires the
-same real signing config as above.
+same release key as above.
 
 ### Versioning
 
-`pubspec.yaml`'s `version:` field (`0.1.0+1`) maps to Android's
+`pubspec.yaml`'s `version:` field (such as `1.1.0+6`) maps to Android's
 `versionName+versionCode` and iOS's `CFBundleShortVersionString` /
 `CFBundleVersion` automatically. Bump it before each release build, or pass
 `--build-name`/`--build-number` to override without editing the file:
 
 ```bash
-flutter build apk --release --build-name=0.2.0 --build-number=2
+flutter build apk --release --build-name=1.2.0 --build-number=7
 ```
 
 ## iOS — IPA

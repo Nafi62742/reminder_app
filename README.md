@@ -1,7 +1,7 @@
 # RemindLy
 
 > A clean, fully offline reminder & daily-routine app.  
-> No cloud. No accounts. Your data never leaves your device.
+> No accounts, no servers of ours. Your data stays on your device and in your own backups.
 
 ---
 
@@ -44,7 +44,7 @@ Grab the latest APK from the [Releases](#) page and sideload it on your Android 
 
 ## Privacy
 
-RemindLy is 100% offline. No data is ever sent to any server.  
+RemindLy works offline and has no server. On Android, the phone's own backup may keep a copy of the app's data in your Google account; you can turn that off in the phone's settings.  
 Everything you enter stays on your device.
 
 ---

@@ -99,6 +99,21 @@ void main() {
     expect(find.text('Alarm 7'), findsOneWidget);
   });
 
+  testWidgets('an alarm opened during the splash stays', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pump(const Duration(milliseconds: 500));
+    Get.toNamed(AppRoutes.alarmRinging, arguments: 7);
+    await tester.pump();
+    await tester.pump(SplashView.duration);
+    await tester.pumpAndSettle();
+    expect(find.text('Alarm 7'), findsOneWidget);
+
+    Get.back();
+    await tester.pumpAndSettle();
+    expect(find.byType(MainShellView), findsOneWidget);
+    expect(find.byType(SplashView, skipOffstage: false), findsNothing);
+  });
+
   testWidgets('stands still with reduced motion', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);

@@ -108,9 +108,12 @@ class NotificationService extends GetxService {
       // Check if cold start was triggered by notification
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
       if (launchDetails != null && launchDetails.didNotificationLaunchApp) {
-        final payload = launchDetails.notificationResponse?.payload;
-        final reminderId = int.tryParse(payload ?? '');
-        if (reminderId != null) {
+        final response = launchDetails.notificationResponse;
+        final reminderId = int.tryParse(response?.payload ?? '');
+        // Dismiss and Snooze are done right away; only a tap on the alarm
+        // itself opens the ringing screen.
+        if (reminderId != null &&
+            !await handleAction(reminderId, response?.actionId)) {
           launchedReminderId = reminderId;
         }
       }
@@ -158,40 +161,34 @@ class NotificationService extends GetxService {
     }
   }
 
-  void _onNotificationResponse(NotificationResponse details) {
-    final payload = details.payload;
-    final actionId = details.actionId;
-    final reminderId = int.tryParse(payload ?? '');
-
+  Future<void> _onNotificationResponse(NotificationResponse details) async {
+    final reminderId = int.tryParse(details.payload ?? '');
     if (reminderId == null) return;
+    if (await handleAction(reminderId, details.actionId)) return;
+    // Notification tapped or full-screen intent triggered -> show alarm ringing screen
+    Get.toNamed(AppRoutes.alarmRinging, arguments: reminderId);
+  }
 
-    if (actionId == 'dismiss_action') {
-      cancelReminder(reminderId);
-      if (Get.isRegistered<ReminderRepository>()) {
-        final repo = Get.find<ReminderRepository>();
-        final all = repo.getAll();
-        final reminder = all.firstWhereOrNull((r) => r.id == reminderId);
-        if (reminder != null) {
-          repo.update(reminder.copyWith(isCompleted: true));
-          if (Get.isRegistered<RemindersController>()) {
-            Get.find<RemindersController>().onInit();
-          }
-        }
-      }
-    } else if (actionId == 'snooze_action') {
-      cancelReminder(reminderId);
-      if (Get.isRegistered<ReminderRepository>()) {
-        final repo = Get.find<ReminderRepository>();
-        final all = repo.getAll();
-        final reminder = all.firstWhereOrNull((r) => r.id == reminderId);
-        if (reminder != null) {
-          snoozeReminder(reminder);
-        }
-      }
-    } else {
-      // Notification tapped or full-screen intent triggered -> show alarm ringing screen
-      Get.toNamed(AppRoutes.alarmRinging, arguments: reminderId);
+  /// Does what the notification's Dismiss or Snooze button says. Returns
+  /// false when [actionId] is neither, as for a tap on the notification.
+  Future<bool> handleAction(int reminderId, String? actionId) async {
+    if (actionId != 'dismiss_action' && actionId != 'snooze_action') {
+      return false;
     }
+    await cancelReminder(reminderId);
+    final repo = Get.find<ReminderRepository>();
+    final reminder = repo.getAll().firstWhereOrNull((r) => r.id == reminderId);
+    if (reminder == null) return true;
+    if (actionId == 'snooze_action') {
+      await snoozeReminder(reminder);
+      return true;
+    }
+    await repo.update(reminder.copyWith(isCompleted: true));
+    // Not there yet when the button started the app.
+    if (Get.isRegistered<RemindersController>()) {
+      Get.find<RemindersController>().reload();
+    }
+    return true;
   }
 
   // The `timezone` package defaults tz.local to UTC unless told otherwise.

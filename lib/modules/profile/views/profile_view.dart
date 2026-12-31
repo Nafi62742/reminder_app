@@ -194,7 +194,7 @@ class ProfileView extends GetView<ProfileController> {
                       'Backup & Restore',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: const Text('Export offline data or restore from file / clipboard'),
+                    subtitle: const Text('Save a copy of your data, or restore one'),
                     trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
                     onTap: () => Get.toNamed(AppRoutes.backupRestore),
                   ),

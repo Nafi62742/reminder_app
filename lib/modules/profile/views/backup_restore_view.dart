@@ -42,7 +42,7 @@ class BackupRestoreView extends GetView<ProfileController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '100% Offline & Private',
+                        'Your Data Stays Yours',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: colorScheme.onSurface,

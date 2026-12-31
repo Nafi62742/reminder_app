@@ -35,3 +35,7 @@ doc/api/
 
 # macOS
 .DS_Store
+
+# Build leftovers
+/*.apk
+/android/.kotlin/
