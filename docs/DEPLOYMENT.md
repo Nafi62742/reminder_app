@@ -90,7 +90,8 @@ Both platforms need the reminder feature's runtime permissions granted by
 the user at first launch (handled by `NotificationService.requestPermissions()`
 in `lib/core/services/notification_service.dart`):
 
-- **Android**: `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM`
+- **Android**: notifications (`POST_NOTIFICATIONS`) and exact alarms
+  (`SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`)
   (declared in `android/app/src/main/AndroidManifest.xml`).
 - **iOS**: alert/badge/sound permission, requested via the plugin's Darwin
   API.

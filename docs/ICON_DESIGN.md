@@ -1,5 +1,12 @@
 # RemindLy — Icon Design Plan
 
+> **This is the original design brief, kept for reference.** The app has since
+> moved to full-bleed artwork. `flutter_launcher_icons` in `pubspec.yaml` uses
+> `assets/icon/app_icon_launcher.png` as the icon and adaptive background, with
+> a transparent `app_icon_foreground.png` on top. To change the icon, replace
+> those files and run `dart run flutter_launcher_icons`. For the splash logo,
+> see `flutter_native_splash` in `pubspec.yaml` and `tool/make_splash_logo.py`.
+
 This document captures the icon design brief for the RemindLy app.  
 The icon is created manually in Adobe Illustrator and then exported as
 `assets/icon/app_icon.png` for use with `flutter_launcher_icons`.
