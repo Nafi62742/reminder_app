@@ -51,7 +51,7 @@ class BackupRestoreView extends GetView<ProfileController> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Your reminders and daily routines never touch the cloud. Exporting creates a secure backup file that you can save or move to another device.',
+                        'A backup holds everything in the app: reminders, routines, workouts, history, profile and theme. Keep it private, as the file is not encrypted.',
                         style: TextStyle(
                           fontSize: 13,
                           color: colorScheme.onSurfaceVariant,
@@ -68,8 +68,8 @@ class BackupRestoreView extends GetView<ProfileController> {
 
           // Export Section
           const _SectionHeader(
-            title: 'Export / Backup',
-            subtitle: 'Save a snapshot of your reminders, routines, and stats',
+            title: 'Back Up',
+            subtitle: 'Keep a copy outside the app, as uninstalling deletes your data',
             icon: Icons.upload_rounded,
           ),
           const SizedBox(height: 8),
@@ -77,31 +77,27 @@ class BackupRestoreView extends GetView<ProfileController> {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                    child: Icon(Icons.download_rounded, color: colorScheme.primary),
-                  ),
-                  title: const Text(
-                    'Export to File',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text('Save remindly_backup.json to phone storage'),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                  onTap: controller.exportBackupToFile,
+                _BackupTile(
+                  icon: Icons.save_alt_rounded,
+                  color: colorScheme.primary,
+                  title: 'Save to Phone',
+                  subtitle: 'Choose a folder for the backup file',
+                  onTap: controller.saveBackupToDevice,
                 ),
                 const Divider(height: 1, indent: 16, endIndent: 16),
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                    child: Icon(Icons.copy_all_rounded, color: colorScheme.primary),
-                  ),
-                  title: const Text(
-                    'Export to Clipboard',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text('Copy backup JSON text to paste anywhere'),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                _BackupTile(
+                  icon: Icons.share_rounded,
+                  color: colorScheme.primary,
+                  title: 'Share',
+                  subtitle: 'Send the file to another app or device',
+                  onTap: controller.shareBackup,
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                _BackupTile(
+                  icon: Icons.copy_all_rounded,
+                  color: colorScheme.primary,
+                  title: 'Copy as Text',
+                  subtitle: 'Copy the backup to paste anywhere',
                   onTap: controller.copyBackupToClipboard,
                 ),
               ],
@@ -111,8 +107,8 @@ class BackupRestoreView extends GetView<ProfileController> {
 
           // Import Section
           const _SectionHeader(
-            title: 'Import / Restore',
-            subtitle: 'Restore your saved data from a backup',
+            title: 'Restore',
+            subtitle: 'Replaces what is in the app now. You are asked first.',
             icon: Icons.download_rounded,
           ),
           const SizedBox(height: 8),
@@ -120,31 +116,19 @@ class BackupRestoreView extends GetView<ProfileController> {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.teal.withValues(alpha: 0.12),
-                    child: const Icon(Icons.upload_file_rounded, color: Colors.teal),
-                  ),
-                  title: const Text(
-                    'Import from File',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text('Select a saved remindly_backup.json file'),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                  onTap: controller.importBackupFromFile,
+                _BackupTile(
+                  icon: Icons.upload_file_rounded,
+                  color: Colors.teal,
+                  title: 'From File',
+                  subtitle: 'Choose a remindly_backup .json file',
+                  onTap: controller.restoreBackupFromFile,
                 ),
                 const Divider(height: 1, indent: 16, endIndent: 16),
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.teal.withValues(alpha: 0.12),
-                    child: const Icon(Icons.paste_rounded, color: Colors.teal),
-                  ),
-                  title: const Text(
-                    'Import from Clipboard',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text('Restore from previously copied backup text'),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                _BackupTile(
+                  icon: Icons.paste_rounded,
+                  color: Colors.teal,
+                  title: 'From Copied Text',
+                  subtitle: 'Use the backup text on the clipboard',
                   onTap: controller.restoreBackupFromClipboard,
                 ),
               ],
@@ -152,6 +136,39 @@ class BackupRestoreView extends GetView<ProfileController> {
           ),
           const SizedBox(height: 28),
         ],
+      ),
+    );
+  }
+}
+
+class _BackupTile extends GetView<ProfileController> {
+  const _BackupTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(
+      () => ListTile(
+        enabled: !controller.isBackupBusy.value,
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.12),
+          child: Icon(icon, color: color),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+        onTap: onTap,
       ),
     );
   }

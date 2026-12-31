@@ -22,4 +22,14 @@ class AppThemeController extends GetxController {
     await _storage.setSelectedThemeId(id);
     Get.changeTheme(AppTheme.dataFor(id));
   }
+
+  /// Shows the stored theme, after a restore may have changed it.
+  void reload() {
+    final id = AppTheme.optionFor(
+      _storage.selectedThemeId ?? AppTheme.defaultThemeId,
+    ).id;
+    if (id == selectedThemeId.value) return;
+    selectedThemeId.value = id;
+    Get.changeTheme(AppTheme.dataFor(id));
+  }
 }

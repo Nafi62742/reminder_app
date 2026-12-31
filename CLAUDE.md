@@ -33,6 +33,7 @@ The app is a **bottom-nav shell with 4 tabs**, not a stack of independent routes
 - `lib/modules/reminders/` — tab 1: list (today+future only — `RemindersController` filters out past dates) + add/edit form + a pushed history route (`AppRoutes.reminderHistory`) showing all past reminders, completed or not. Re-syncs (reschedules) all pending reminders' notifications every time it loads, since there's no native boot-receiver rescheduling.
 - `lib/modules/schedule/` — tabs 2 (`ScheduleController`/`ScheduleView`, today's checklist) and 3 (`CustomizeScheduleController`/`CustomizeScheduleView`, add/edit/delete/reorder the item definitions), both reading the same `ScheduleRepository`.
 - `lib/modules/profile/` — tab 4: completion stats (today/week/month — sourced from `ScheduleRepository` only, reminders aren't counted) plus editable profile fields, combined in one screen because the product spec puts them on the same tab.
+- **Backup & restore** (`lib/data/models/backup_model.dart`, `ProfileController`) — one JSON file with the storage keys at the top level. `BackupModel.parse` checks all of it before anything is written. When you add a storage key, add it to `StorageService.exportBackup` *and* `BackupModel._read`, and reload its controller in `ProfileController._reloadEverything`.
 - `lib/widgets/` — shared widgets used across modules (e.g. `ReminderTile`, reused by both the reminders list and its history screen).
 
 ### Gotchas

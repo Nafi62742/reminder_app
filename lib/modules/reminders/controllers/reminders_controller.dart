@@ -36,6 +36,9 @@ class RemindersController extends GetxController {
     _loadReminders();
   }
 
+  /// Shows and schedules the stored reminders, after a restore replaced them.
+  void reload() => _loadReminders();
+
   void _loadReminders() {
     final all = _repository.getAll()
       ..sort((a, b) {

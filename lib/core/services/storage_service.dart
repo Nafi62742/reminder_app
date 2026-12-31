@@ -141,7 +141,7 @@ class StorageService extends GetxService {
     return _prefs.setString(StorageKeys.selectedThemeId, id);
   }
 
-  Map<String, dynamic> exportBackup() {
+  Map<String, Object?> exportBackup() {
     return {
       StorageKeys.userName: _prefs.getString(StorageKeys.userName),
       StorageKeys.userEmail: _prefs.getString(StorageKeys.userEmail),
@@ -159,50 +159,29 @@ class StorageService extends GetxService {
     };
   }
 
-  Future<bool> importBackup(Map<String, dynamic> data) async {
+  /// Replaces the stored data with [values], as checked by `BackupModel`: a
+  /// null removes that value, and keys that aren't there stay as they are.
+  /// If a write fails, everything goes back to what it was.
+  Future<void> restoreBackup(Map<String, Object?> values) async {
+    final before = exportBackup();
     try {
-      if (data.containsKey(StorageKeys.userName) && data[StorageKeys.userName] != null) {
-        await _prefs.setString(StorageKeys.userName, data[StorageKeys.userName] as String);
-      }
-      if (data.containsKey(StorageKeys.userEmail) && data[StorageKeys.userEmail] != null) {
-        await _prefs.setString(StorageKeys.userEmail, data[StorageKeys.userEmail] as String);
-      }
-      if (data.containsKey(StorageKeys.userWeightKg) && data[StorageKeys.userWeightKg] != null) {
-        await _prefs.setDouble(StorageKeys.userWeightKg, (data[StorageKeys.userWeightKg] as num).toDouble());
-      }
-      if (data.containsKey(StorageKeys.userHeightCm) && data[StorageKeys.userHeightCm] != null) {
-        await _prefs.setDouble(StorageKeys.userHeightCm, (data[StorageKeys.userHeightCm] as num).toDouble());
-      }
-      if (data.containsKey(StorageKeys.reminders) && data[StorageKeys.reminders] != null) {
-        await _prefs.setString(StorageKeys.reminders, data[StorageKeys.reminders] as String);
-      }
-      if (data.containsKey(StorageKeys.nextReminderId) && data[StorageKeys.nextReminderId] != null) {
-        await _prefs.setInt(StorageKeys.nextReminderId, data[StorageKeys.nextReminderId] as int);
-      }
-      if (data.containsKey(StorageKeys.scheduleItems) && data[StorageKeys.scheduleItems] != null) {
-        await _prefs.setString(StorageKeys.scheduleItems, data[StorageKeys.scheduleItems] as String);
-      }
-      if (data.containsKey(StorageKeys.nextScheduleItemId) && data[StorageKeys.nextScheduleItemId] != null) {
-        await _prefs.setInt(StorageKeys.nextScheduleItemId, data[StorageKeys.nextScheduleItemId] as int);
-      }
-      if (data.containsKey(StorageKeys.scheduleCompletions) && data[StorageKeys.scheduleCompletions] != null) {
-        await _prefs.setString(StorageKeys.scheduleCompletions, data[StorageKeys.scheduleCompletions] as String);
-      }
-      if (data.containsKey(StorageKeys.workoutItems) && data[StorageKeys.workoutItems] != null) {
-        await _prefs.setString(StorageKeys.workoutItems, data[StorageKeys.workoutItems] as String);
-      }
-      if (data.containsKey(StorageKeys.nextWorkoutItemId) && data[StorageKeys.nextWorkoutItemId] != null) {
-        await _prefs.setInt(StorageKeys.nextWorkoutItemId, data[StorageKeys.nextWorkoutItemId] as int);
-      }
-      if (data.containsKey(StorageKeys.workoutCompletions) && data[StorageKeys.workoutCompletions] != null) {
-        await _prefs.setString(StorageKeys.workoutCompletions, data[StorageKeys.workoutCompletions] as String);
-      }
-      if (data.containsKey(StorageKeys.selectedThemeId) && data[StorageKeys.selectedThemeId] != null) {
-        await _prefs.setString(StorageKeys.selectedThemeId, data[StorageKeys.selectedThemeId] as String);
-      }
-      return true;
-    } catch (e) {
-      return false;
+      await _writeAll(values);
+    } catch (_) {
+      await _writeAll({for (final key in values.keys) key: before[key]});
+      rethrow;
+    }
+  }
+
+  Future<void> _writeAll(Map<String, Object?> values) async {
+    for (final MapEntry(:key, :value) in values.entries) {
+      final saved = await switch (value) {
+        null => _prefs.remove(key),
+        final String v => _prefs.setString(key, v),
+        final int v => _prefs.setInt(key, v),
+        final double v => _prefs.setDouble(key, v),
+        _ => throw ArgumentError.value(value, key),
+      };
+      if (!saved) throw StateError('Could not save $key');
     }
   }
 }
