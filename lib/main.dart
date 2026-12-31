@@ -31,33 +31,29 @@ Future<void> main() async {
       ? AppRoutes.onboarding
       : AppRoutes.main;
 
-  final initialTheme = AppTheme.dataFor(
-    storageService.selectedThemeId ?? AppTheme.defaultThemeId,
-  );
-
-  runApp(ReminderApp(nextRoute: nextRoute, initialTheme: initialTheme));
+  runApp(ReminderApp(nextRoute: nextRoute));
 }
 
 class ReminderApp extends StatelessWidget {
-  const ReminderApp({
-    super.key,
-    required this.nextRoute,
-    required this.initialTheme,
-  });
+  const ReminderApp({super.key, required this.nextRoute});
 
   final String nextRoute;
-  final ThemeData initialTheme;
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      title: AppConstants.appName,
-      debugShowCheckedModeBanner: false,
-      theme: initialTheme,
-      themeMode: ThemeMode.light,
-      initialBinding: MainShellBinding(),
-      home: SplashView(nextRoute: nextRoute),
-      getPages: AppPages.pages,
-    );
+    final theme = Get.find<AppThemeController>();
+    return Obx(() {
+      final color = theme.selectedThemeId.value;
+      return GetMaterialApp(
+        title: AppConstants.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.dataFor(color, Brightness.light),
+        darkTheme: AppTheme.dataFor(color, Brightness.dark),
+        themeMode: theme.themeMode.value,
+        initialBinding: MainShellBinding(),
+        home: SplashView(nextRoute: nextRoute),
+        getPages: AppPages.pages,
+      );
+    });
   }
 }

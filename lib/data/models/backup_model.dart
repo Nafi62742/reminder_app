@@ -86,6 +86,12 @@ class BackupModel {
     copy<String>(StorageKeys.userName);
     copy<String>(StorageKeys.userEmail);
     copy<String>(StorageKeys.selectedThemeId);
+    copy<String>(StorageKeys.themeMode);
+    // In older backups the theme id also said light or dark; clearing the
+    // mode lets it decide again.
+    if (values.containsKey(StorageKeys.selectedThemeId)) {
+      values.putIfAbsent(StorageKeys.themeMode, () => null);
+    }
     for (final key in [StorageKeys.userWeightKg, StorageKeys.userHeightCm]) {
       if (json.containsKey(key)) values[key] = (json[key] as num?)?.toDouble();
     }

@@ -20,4 +20,5 @@ class StorageKeys {
   static const String nextWorkoutItemId = 'next_workout_item_id';
   static const String workoutCompletions = 'workout_completions';
   static const String selectedThemeId = 'selected_theme_id';
+  static const String themeMode = 'theme_mode';
 }

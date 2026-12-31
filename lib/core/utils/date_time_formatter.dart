@@ -5,8 +5,9 @@ class DateTimeFormatter {
 
   static String friendly(DateTime dateTime) {
     final now = DateTime.now();
-    final date = DateTime(dateTime.year, dateTime.month, dateTime.day);
-    final today = DateTime(now.year, now.month, now.day);
+    // In UTC every day has 24 hours, also when the clocks change.
+    final date = DateTime.utc(dateTime.year, dateTime.month, dateTime.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
     final time = DateFormat('h:mm a').format(dateTime);
 
     final dayDiff = date.difference(today).inDays;

@@ -1,73 +1,138 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/theme_forest.dart';
-import '../../core/constants/theme_midnight.dart';
-import '../../core/constants/theme_ocean.dart';
-import '../../core/constants/theme_sunset.dart';
-
-/// One selectable theme: an identity (id/label) plus the seed color and
-/// brightness that [AppTheme] turns into a full [ThemeData].
+/// One selectable color. It works in light and in dark mode.
 class ThemeOption {
   const ThemeOption({
     required this.id,
     required this.label,
     required this.seedColor,
-    required this.brightness,
+  })  : headerLight = null,
+        headerDark = null;
+
+  /// One of the first four colors. They keep the softer look and the header
+  /// they always had, so an update doesn't change anyone's app.
+  const ThemeOption._original({
+    required this.id,
+    required this.label,
+    required this.seedColor,
+    required Color this.headerLight,
+    required Color this.headerDark,
   });
 
   final String id;
   final String label;
   final Color seedColor;
-  final Brightness brightness;
+  final Color? headerLight;
+  final Color? headerDark;
 
-  ThemeData get data => AppTheme._build(
-        ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness),
-      );
+  bool get _isOriginal => headerLight != null;
+}
+
+/// Where the gradient of the tabs' header starts; it ends in the primary
+/// color.
+class HeaderColor extends ThemeExtension<HeaderColor> {
+  const HeaderColor(this.start);
+
+  final Color start;
+
+  @override
+  HeaderColor copyWith({Color? start}) => HeaderColor(start ?? this.start);
+
+  @override
+  HeaderColor lerp(HeaderColor? other, double t) =>
+      HeaderColor(Color.lerp(start, other?.start, t) ?? start);
 }
 
 class AppTheme {
   AppTheme._();
 
+  /// The ids are stored on the phone and in backups, so they never change.
   static const List<ThemeOption> themes = [
-    ThemeOption(
-      id: OceanTheme.id,
-      label: OceanTheme.label,
-      seedColor: OceanTheme.seedColor,
-      brightness: OceanTheme.brightness,
+    ThemeOption._original(
+      id: 'ocean',
+      label: 'Ocean',
+      seedColor: Color(0xFF0077B6),
+      headerLight: Color(0xFF0D47A1),
+      headerDark: Color(0xFF162A45),
     ),
-    ThemeOption(
-      id: SunsetTheme.id,
-      label: SunsetTheme.label,
-      seedColor: SunsetTheme.seedColor,
-      brightness: SunsetTheme.brightness,
+    ThemeOption._original(
+      id: _midnight,
+      label: 'Sky',
+      seedColor: Color(0xFF2196F3),
+      headerLight: Color(0xFF0D47A1),
+      headerDark: Color(0xFF162A45),
     ),
-    ThemeOption(
-      id: ForestTheme.id,
-      label: ForestTheme.label,
-      seedColor: ForestTheme.seedColor,
-      brightness: ForestTheme.brightness,
+    ThemeOption(id: 'royal', label: 'Royal', seedColor: Color(0xFF2F4FC4)),
+    ThemeOption(id: 'aqua', label: 'Aqua', seedColor: Color(0xFF00ACC1)),
+    ThemeOption(id: 'teal', label: 'Teal', seedColor: Color(0xFF00897B)),
+    ThemeOption._original(
+      id: 'forest',
+      label: 'Forest',
+      seedColor: Color(0xFF2E7D32),
+      headerLight: Color(0xFF1B5E20),
+      headerDark: Color(0xFF14331A),
     ),
-    ThemeOption(
-      id: MidnightTheme.id,
-      label: MidnightTheme.label,
-      seedColor: MidnightTheme.seedColor,
-      brightness: MidnightTheme.brightness,
+    ThemeOption(id: 'lime', label: 'Lime', seedColor: Color(0xFF7CB342)),
+    ThemeOption(id: 'olive', label: 'Olive', seedColor: Color(0xFF827717)),
+    ThemeOption(id: 'amber', label: 'Amber', seedColor: Color(0xFFFFB300)),
+    ThemeOption._original(
+      id: 'sunset',
+      label: 'Sunset',
+      seedColor: Color(0xFFFF6B35),
+      headerLight: Color(0xFFBF360C),
+      headerDark: Color(0xFF5D1105),
     ),
+    ThemeOption(id: 'crimson', label: 'Crimson', seedColor: Color(0xFFC62828)),
+    ThemeOption(id: 'rose', label: 'Rose', seedColor: Color(0xFFD81B60)),
+    ThemeOption(id: 'plum', label: 'Plum', seedColor: Color(0xFF8E24AA)),
+    ThemeOption(id: 'violet', label: 'Violet', seedColor: Color(0xFF7B3FE4)),
+    ThemeOption(id: 'coffee', label: 'Coffee', seedColor: Color(0xFF795548)),
+    ThemeOption(id: 'slate', label: 'Slate', seedColor: Color(0xFF546E7A)),
   ];
 
-  static const String defaultThemeId = OceanTheme.id;
+  static const String defaultThemeId = 'ocean';
+
+  /// Was the one dark theme before light/dark became a choice of its own.
+  static const String _midnight = 'midnight';
 
   static ThemeOption optionFor(String id) {
     return themes.firstWhere((t) => t.id == id, orElse: () => themes.first);
   }
 
-  static ThemeData dataFor(String id) => optionFor(id).data;
+  /// The mode stored as [name]. Without one, as from an older version, the
+  /// app looks as it did there: dark with Midnight, light with the others.
+  static ThemeMode modeFor(String? name, String? themeId) {
+    return ThemeMode.values.asNameMap()[name] ??
+        (themeId == _midnight ? ThemeMode.dark : ThemeMode.light);
+  }
 
-  static ThemeData _build(ColorScheme colorScheme) {
+  static ThemeData dataFor(String id, Brightness brightness) {
+    final option = optionFor(id);
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: option.seedColor,
+      brightness: brightness,
+      // Fidelity stays close to the color on the circle.
+      dynamicSchemeVariant: option._isOriginal
+          ? DynamicSchemeVariant.tonalSpot
+          : DynamicSchemeVariant.fidelity,
+    );
+    final isDark = brightness == Brightness.dark;
+    final primary = HSLColor.fromColor(colorScheme.primary);
+    final header = (isDark ? option.headerDark : option.headerLight) ??
+        primary
+            .withLightness(isDark ? 0.18 : primary.lightness * 0.65)
+            // Pale dark-mode colors would turn garish when made this dark.
+            .withSaturation(isDark ? primary.saturation * 0.7 : primary.saturation)
+            .toColor();
+    return _build(colorScheme, HeaderColor(header));
+  }
+
+  static ThemeData _build(ColorScheme colorScheme, HeaderColor header) {
     final isDark = colorScheme.brightness == Brightness.dark;
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      extensions: [header],
       scaffoldBackgroundColor: colorScheme.surface,
       textTheme: TextTheme(
         headlineLarge: TextStyle(

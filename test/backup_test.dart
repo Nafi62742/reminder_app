@@ -166,7 +166,7 @@ void main() {
         Get.reset();
       });
       await tester.pumpWidget(GetMaterialApp(
-        theme: AppTheme.dataFor('ocean'),
+        theme: AppTheme.dataFor('ocean', Brightness.light),
         initialBinding: MainShellBinding(),
         home: const BackupRestoreView(),
       ));
@@ -201,6 +201,8 @@ void main() {
       expect(Get.find<RemindersController>().reminders.single.id, 7);
       expect(Get.find<ScheduleController>().items.single.title, 'Wake up');
       expect(Get.find<AppThemeController>().selectedThemeId.value, 'midnight');
+      // An older backup's Midnight was the dark theme.
+      expect(Get.find<AppThemeController>().themeMode.value, ThemeMode.dark);
       // Lets the message at the bottom go away.
       await tester.pumpAndSettle(const Duration(seconds: 4));
     });

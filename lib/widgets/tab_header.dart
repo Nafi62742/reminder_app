@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
+import '../app/theme/app_theme.dart';
+
 /// Shared rounded, glassmorphic header banner used at the top of each of the 4
 /// main tabs — gives the app a consistent, premium look with a blurred background.
 class TabHeader extends StatelessWidget {
@@ -23,47 +25,8 @@ class TabHeader extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDark = colorScheme.brightness == Brightness.dark;
     
-    final primaryHsl = HSLColor.fromColor(colorScheme.primary);
-    final hue = primaryHsl.hue;
-
-    Color firstColor;
-    Color secondColor;
-
-    if (isDark) {
-      if (hue >= 190 && hue <= 250) {
-        // Midnight Theme (Blue/Purple dark)
-        firstColor = const Color(0xFF162A45);
-        secondColor = colorScheme.primary;
-      } else if (hue >= 80 && hue <= 140) {
-        // Forest Theme (Dark mode green)
-        firstColor = const Color(0xFF14331A);
-        secondColor = colorScheme.primary;
-      } else if (hue <= 35 || hue >= 340) {
-        // Sunset Theme (Dark mode orange)
-        firstColor = const Color(0xFF5D1105);
-        secondColor = colorScheme.primary;
-      } else {
-        firstColor = colorScheme.primary;
-        secondColor = primaryHsl.withLightness((primaryHsl.lightness + 0.15).clamp(0.0, 1.0)).toColor();
-      }
-    } else {
-      if (hue >= 190 && hue <= 250) {
-        // Ocean Theme (Blue light)
-        firstColor = const Color(0xFF0D47A1);
-        secondColor = colorScheme.primary;
-      } else if (hue >= 80 && hue <= 140) {
-        // Forest Theme (Green light)
-        firstColor = const Color(0xFF1B5E20);
-        secondColor = colorScheme.primary;
-      } else if (hue <= 35 || hue >= 340) {
-        // Sunset Theme (Orange/Red light)
-        firstColor = const Color(0xFFBF360C);
-        secondColor = colorScheme.primary;
-      } else {
-        firstColor = colorScheme.primary;
-        secondColor = primaryHsl.withLightness((primaryHsl.lightness + 0.15).clamp(0.0, 1.0)).toColor();
-      }
-    }
+    final secondColor = colorScheme.primary;
+    final firstColor = theme.extension<HeaderColor>()?.start ?? secondColor;
 
     return ClipRect(
       child: BackdropFilter(

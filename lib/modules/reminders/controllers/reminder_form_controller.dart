@@ -49,13 +49,19 @@ class ReminderFormController extends GetxController {
 
   Future<void> pickDate(BuildContext context) async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final current = selectedDate.value ?? today;
+    final last = DateTime(now.year + 10, 12, 31);
     final picked = await showDatePicker(
       context: context,
-      initialDate: selectedDate.value ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 10),
+      initialDate: current,
+      // The picker needs the date it starts on to be one it offers.
+      firstDate: current.isBefore(today) ? current : today,
+      lastDate: current.isAfter(last) ? current : last,
     );
-    if (picked != null) selectedDate.value = picked;
+    if (picked == null) return;
+    selectedDate.value = picked;
+    errorText.value = null;
   }
 
   Future<void> pickTime(BuildContext context) async {
@@ -63,7 +69,9 @@ class ReminderFormController extends GetxController {
       context: context,
       initialTime: selectedTime.value ?? TimeOfDay.now(),
     );
-    if (picked != null) selectedTime.value = picked;
+    if (picked == null) return;
+    selectedTime.value = picked;
+    errorText.value = null;
   }
 
   void clearDate() => selectedDate.value = null;
@@ -75,15 +83,30 @@ class ReminderFormController extends GetxController {
       errorText.value = 'Please enter a title';
       return;
     }
-    errorText.value = null;
 
-    // Build dateTime only when both pickers have a value.
     DateTime? dateTime;
     final date = selectedDate.value;
     final time = selectedTime.value;
+    // Half a date would be lost without a word, and never ring.
+    if ((date == null) != (time == null)) {
+      errorText.value = date == null
+          ? 'Pick a date too, or clear the time'
+          : 'Pick a time too, or clear the date';
+      return;
+    }
     if (date != null && time != null) {
       dateTime = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      // An old reminder can still be edited without moving it.
+      final before = _editing?.dateTime;
+      final moved = before == null ||
+          dateTime !=
+              DateTime(before.year, before.month, before.day, before.hour, before.minute);
+      if (moved && dateTime.isBefore(DateTime.now())) {
+        errorText.value = 'That time has already passed. Pick a later one';
+        return;
+      }
     }
+    errorText.value = null;
 
     final description = descriptionController.text.trim();
 

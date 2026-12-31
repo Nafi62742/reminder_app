@@ -7,9 +7,17 @@ import '../../schedule/views/schedule_view.dart';
 import '../../workout/views/workout_view.dart';
 import '../bindings/main_shell_binding.dart';
 import '../controllers/main_shell_controller.dart';
+import 'shell_nav_bar.dart';
 
 class MainShellView extends GetView<MainShellController> {
   const MainShellView({super.key});
+
+  static const List<NavTab> _tabs = [
+    (label: 'Reminders', icon: Icons.checklist_outlined, activeIcon: Icons.checklist),
+    (label: 'Schedule', icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny),
+    (label: 'Workout', icon: Icons.fitness_center_outlined, activeIcon: Icons.fitness_center),
+    (label: 'Settings', icon: Icons.settings_outlined, activeIcon: Icons.settings),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -17,108 +25,46 @@ class MainShellView extends GetView<MainShellController> {
       MainShellBinding().dependencies();
     }
 
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
-
     return Scaffold(
       body: PageView(
         controller: controller.pageController,
         onPageChanged: controller.onPageChanged,
         children: const [
-          RemindersView(),
-          ScheduleView(),
-          WorkoutView(),
-          ProfileView(),
+          _KeptTab(child: RemindersView()),
+          _KeptTab(child: ScheduleView()),
+          _KeptTab(child: WorkoutView()),
+          _KeptTab(child: ProfileView()),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainer,
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: isDark ? 0.25 : 0.05),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-          ],
-          border: Border(
-            top: BorderSide(
-              color: isDark 
-                  ? Colors.white.withValues(alpha: 0.06) 
-                  : colorScheme.outlineVariant.withValues(alpha: 0.3),
-              width: 1,
-            ),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 72,
-            child: Obx(
-              () => Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildNavItem(context, 0, Icons.checklist_outlined, Icons.checklist, 'Reminders'),
-                  _buildNavItem(context, 1, Icons.wb_sunny_outlined, Icons.wb_sunny, 'Schedule'),
-                  _buildNavItem(context, 2, Icons.fitness_center_outlined, Icons.fitness_center, 'Workout'),
-                  _buildNavItem(context, 3, Icons.settings_outlined, Icons.settings, 'Settings'),
-                ],
-              ),
-            ),
-          ),
+      bottomNavigationBar: Obx(
+        () => ShellNavBar(
+          tabs: _tabs,
+          index: controller.currentIndex.value,
+          onSelected: controller.changeTab,
         ),
       ),
     );
   }
+}
 
-  Widget _buildNavItem(
-    BuildContext context,
-    int index,
-    IconData icon,
-    IconData activeIcon,
-    String label,
-  ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isSelected = controller.currentIndex.value == index;
+/// Keeps a tab once it has been opened: the PageView would drop it, and with
+/// it how far it was scrolled, as soon as it is off the screen.
+class _KeptTab extends StatefulWidget {
+  const _KeptTab({required this.child});
 
-    return Expanded(
-      child: InkWell(
-        onTap: () => controller.changeTab(index),
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? colorScheme.primary.withValues(alpha: 0.12)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                isSelected ? activeIcon : icon,
-                color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                size: isSelected ? 28 : 22,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: isSelected ? 12 : 11,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  final Widget child;
+
+  @override
+  State<_KeptTab> createState() => _KeptTabState();
+}
+
+class _KeptTabState extends State<_KeptTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return RepaintBoundary(child: widget.child);
   }
 }

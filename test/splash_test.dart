@@ -36,7 +36,7 @@ void main() {
     String theme = AppTheme.defaultThemeId,
   }) {
     return GetMaterialApp(
-      theme: AppTheme.dataFor(theme),
+      theme: AppTheme.dataFor(theme, Brightness.light),
       home: SplashView(nextRoute: nextRoute),
       getPages: [
         GetPage(name: AppRoutes.main, page: () => const Text('Main')),

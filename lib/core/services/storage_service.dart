@@ -141,6 +141,13 @@ class StorageService extends GetxService {
     return _prefs.setString(StorageKeys.selectedThemeId, id);
   }
 
+  /// A `ThemeMode` name, or null when it was never chosen.
+  String? get themeMode => _prefs.getString(StorageKeys.themeMode);
+
+  Future<void> setThemeMode(String name) {
+    return _prefs.setString(StorageKeys.themeMode, name);
+  }
+
   Map<String, Object?> exportBackup() {
     return {
       StorageKeys.userName: _prefs.getString(StorageKeys.userName),
@@ -156,6 +163,7 @@ class StorageService extends GetxService {
       StorageKeys.nextWorkoutItemId: _prefs.getInt(StorageKeys.nextWorkoutItemId),
       StorageKeys.workoutCompletions: _prefs.getString(StorageKeys.workoutCompletions),
       StorageKeys.selectedThemeId: _prefs.getString(StorageKeys.selectedThemeId),
+      StorageKeys.themeMode: _prefs.getString(StorageKeys.themeMode),
     };
   }
 

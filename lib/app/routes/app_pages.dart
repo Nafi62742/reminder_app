@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../modules/appearance/views/appearance_view.dart';
 import '../../modules/onboarding/bindings/onboarding_binding.dart';
 import '../../modules/onboarding/views/onboarding_view.dart';
 import '../../modules/reminders/bindings/reminder_form_binding.dart';
@@ -46,6 +47,10 @@ class AppPages {
       name: AppRoutes.reminderHistory,
       page: () => const ReminderHistoryView(),
       binding: ReminderHistoryBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.appearance,
+      page: () => const AppearanceView(),
     ),
     GetPage(
       name: AppRoutes.profileSettings,

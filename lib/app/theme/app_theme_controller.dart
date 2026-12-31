@@ -1,35 +1,38 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/services/storage_service.dart';
 import 'app_theme.dart';
 
-/// Tracks which of the four themes is active and persists the choice.
-/// Registered as a permanent singleton in main() — the initial [ThemeData]
-/// passed to GetMaterialApp is read directly from storage before this
-/// controller even exists, so the app never flashes the wrong theme.
+/// The chosen color and light/dark mode, which are independent of each other.
+/// Registered as a permanent singleton in main() before the first frame, so
+/// the app never flashes the wrong theme; `ReminderApp` rebuilds on a change.
 class AppThemeController extends GetxController {
   AppThemeController(this._storage);
 
   final StorageService _storage;
 
-  late final selectedThemeId = (_storage.selectedThemeId ?? AppTheme.defaultThemeId).obs;
+  late final selectedThemeId = _storedColor.obs;
+  late final themeMode = _storedMode.obs;
+
+  String get _storedColor => AppTheme.optionFor(
+        _storage.selectedThemeId ?? AppTheme.defaultThemeId,
+      ).id;
+  ThemeMode get _storedMode =>
+      AppTheme.modeFor(_storage.themeMode, _storage.selectedThemeId);
 
   ThemeOption get currentOption => AppTheme.optionFor(selectedThemeId.value);
 
-  Future<void> selectTheme(String id) async {
-    if (id == selectedThemeId.value) return;
-    selectedThemeId.value = id;
-    await _storage.setSelectedThemeId(id);
-    Get.changeTheme(AppTheme.dataFor(id));
+  Future<void> apply({required String colorId, required ThemeMode mode}) async {
+    selectedThemeId.value = colorId;
+    themeMode.value = mode;
+    await _storage.setSelectedThemeId(colorId);
+    await _storage.setThemeMode(mode.name);
   }
 
   /// Shows the stored theme, after a restore may have changed it.
   void reload() {
-    final id = AppTheme.optionFor(
-      _storage.selectedThemeId ?? AppTheme.defaultThemeId,
-    ).id;
-    if (id == selectedThemeId.value) return;
-    selectedThemeId.value = id;
-    Get.changeTheme(AppTheme.dataFor(id));
+    selectedThemeId.value = _storedColor;
+    themeMode.value = _storedMode;
   }
 }

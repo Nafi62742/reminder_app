@@ -34,6 +34,7 @@ The app is a **bottom-nav shell with 4 tabs**, not a stack of independent routes
 - `lib/modules/schedule/` — tabs 2 (`ScheduleController`/`ScheduleView`, today's checklist) and 3 (`CustomizeScheduleController`/`CustomizeScheduleView`, add/edit/delete/reorder the item definitions), both reading the same `ScheduleRepository`.
 - `lib/modules/profile/` — tab 4: completion stats (today/week/month — sourced from `ScheduleRepository` only, reminders aren't counted) plus editable profile fields, combined in one screen because the product spec puts them on the same tab.
 - **Backup & restore** (`lib/data/models/backup_model.dart`, `ProfileController`) — one JSON file with the storage keys at the top level. `BackupModel.parse` checks all of it before anything is written. When you add a storage key, add it to `StorageService.exportBackup` *and* `BackupModel._read`, and reload its controller in `ProfileController._reloadEverything`.
+- **Theme** (`lib/app/theme/`, `lib/modules/appearance/`) — the color (`ThemeOption`, in `AppTheme.themes`) and light/dark/system are separate choices, stored under `selected_theme_id` and `theme_mode`. `ReminderApp` rebuilds from `AppThemeController`; don't call `Get.changeTheme`, which would override it.
 - `lib/widgets/` — shared widgets used across modules (e.g. `ReminderTile`, reused by both the reminders list and its history screen).
 
 ### Gotchas

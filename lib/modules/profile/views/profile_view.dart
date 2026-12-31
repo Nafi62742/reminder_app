@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
-import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_theme_controller.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../widgets/tab_header.dart';
+import '../../appearance/views/appearance_view.dart';
 import '../../schedule/controllers/schedule_controller.dart';
 import '../../workout/controllers/workout_controller.dart';
 import '../controllers/profile_controller.dart';
@@ -134,8 +134,8 @@ class ProfileView extends GetView<ProfileController> {
                 ),
                 const SizedBox(height: 16),
                 const _SectionCard(
-                  title: 'Theme',
-                  child: _ThemePicker(),
+                  title: 'Appearance',
+                  child: _AppearanceTile(),
                 ),
                 const SizedBox(height: 16),
                 _SectionCard(
@@ -327,79 +327,31 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _ThemePicker extends StatelessWidget {
-  const _ThemePicker();
+class _AppearanceTile extends StatelessWidget {
+  const _AppearanceTile();
 
   @override
   Widget build(BuildContext context) {
-    final themeController = Get.find<AppThemeController>();
-    return Obx(
-      () => Wrap(
-        spacing: 16,
-        runSpacing: 12,
-        children: AppTheme.themes.map((option) {
-          final selected = themeController.selectedThemeId.value == option.id;
-          return _ThemeSwatch(
-            option: option,
-            selected: selected,
-            onTap: () => themeController.selectTheme(option.id),
-          );
-        }).toList(),
+    final color = Theme.of(context).colorScheme.primary;
+    final theme = Get.find<AppThemeController>();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.12),
+        child: Icon(Icons.palette_outlined, color: color),
       ),
-    );
-  }
-}
-
-class _ThemeSwatch extends StatelessWidget {
-  const _ThemeSwatch({
-    required this.option,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final ThemeOption option;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: option.seedColor,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? colorScheme.primary : Colors.transparent,
-                width: 3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: option.seedColor.withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: selected ? const Icon(Icons.check, color: Colors.white) : null,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            option.label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+      title: const Text(
+        'Theme & Color',
+        style: TextStyle(fontWeight: FontWeight.w600),
       ),
+      subtitle: Obx(
+        () => Text(
+          '${AppearanceView.modeName(theme.themeMode.value)} · '
+          '${theme.currentOption.label}',
+        ),
+      ),
+      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+      onTap: () => Get.toNamed(AppRoutes.appearance),
     );
   }
 }
