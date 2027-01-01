@@ -37,7 +37,7 @@ The app is a **bottom-nav shell with 4 tabs** (Reminders, Schedule, Workout, Set
 - `lib/modules/profile/` — tab 4, labelled **Settings**: completion stats (today/week/month — sourced from `ScheduleRepository` only; reminders and workouts aren't counted) and links to the profile fields, appearance, both customize screens, and backup/restore. `ProfileController` serves this tab plus the profile and backup screens.
 - **Backup & restore** (`lib/data/models/backup_model.dart`, `ProfileController`) — one JSON file with the storage keys at the top level. `BackupModel.parse` checks all of it before anything is written. When you add a storage key, add it to `StorageService.exportBackup` *and* `BackupModel._read`, and reload its controller in `ProfileController._reloadEverything`.
 - **Theme** (`lib/app/theme/`, `lib/modules/appearance/`) — the color (`ThemeOption`, in `AppTheme.themes`) and light/dark/system are separate choices, stored under `selected_theme_id` and `theme_mode`. `ReminderApp` rebuilds from `AppThemeController`; don't call `Get.changeTheme`, which would override it.
-- `lib/widgets/` — shared widgets used across modules (`ReminderTile`, used by the reminders list and its history screen, and `TabHeader`, the gradient header of every tab).
+- `lib/widgets/` — shared widgets used across modules (`ReminderTile`, used by the reminders list and its history screen, `TabHeader`, the gradient header of every tab, and `AppWatermark`, the faint bell behind the splash and the tabs). The shell draws one watermark behind all tabs, so each tab's `Scaffold` must keep its transparent background.
 
 ### Gotchas
 

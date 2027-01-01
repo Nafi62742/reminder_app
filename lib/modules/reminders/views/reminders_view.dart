@@ -15,6 +15,8 @@ class RemindersView extends GetView<RemindersController> {
     final topPadding = MediaQuery.of(context).padding.top + 96.0;
 
     return Scaffold(
+      // The shell's watermark shows through.
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(

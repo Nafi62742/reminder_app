@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../widgets/app_watermark.dart';
+
 /// What the splash screen's blue uncovers: soft glows, fine wavy lines and
 /// the app's bell as a watermark, all in the chosen theme's color.
 class SplashBackdrop extends StatelessWidget {
   const SplashBackdrop({super.key});
-
-  static const String markAsset = 'assets/icon/splash_mark.png';
 
   @override
   Widget build(BuildContext context) {
@@ -18,31 +18,12 @@ class SplashBackdrop extends StatelessWidget {
     return RepaintBoundary(
       child: ColoredBox(
         color: isDark ? colorScheme.surface : Colors.white,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final size = math.min(box.maxWidth * 0.95, 380.0);
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                CustomPaint(painter: _LinesPainter(color: color, isDark: isDark)),
-                Positioned(
-                  right: -size * 0.2,
-                  bottom: -size * 0.1,
-                  width: size,
-                  height: size,
-                  child: Transform.rotate(
-                    angle: -0.21,
-                    child: Image.asset(
-                      markAsset,
-                      color: color.withValues(alpha: isDark ? 0.17 : 0.10),
-                      filterQuality: FilterQuality.medium,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(painter: _LinesPainter(color: color, isDark: isDark)),
+            const AppWatermark(),
+          ],
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:reminder_app/modules/shell/bindings/main_shell_binding.dart';
 import 'package:reminder_app/modules/shell/controllers/main_shell_controller.dart';
 import 'package:reminder_app/modules/shell/views/main_shell_view.dart';
+import 'package:reminder_app/widgets/app_watermark.dart';
 
 import 'helpers.dart';
 
@@ -65,6 +66,22 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(500, 0), 1500);
     await tester.pumpAndSettle();
     expect(controller.currentIndex.value, 1);
+  });
+
+  testWidgets('the watermark shows behind every tab', (tester) async {
+    await open(tester);
+    final place = tester.getRect(find.byType(AppWatermark));
+    for (final label in ['Reminders', 'Schedule', 'Workout', 'Settings']) {
+      await tester.tap(tab(label).last);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(AppWatermark)), place);
+      // Nothing solid between it and the tab.
+      final page = tester.widget<Scaffold>(find.descendant(
+        of: find.byType(PageView),
+        matching: find.byType(Scaffold),
+      ));
+      expect(page.backgroundColor, Colors.transparent, reason: label);
+    }
   });
 
   testWidgets('with reduced motion it just switches', (tester) async {

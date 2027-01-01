@@ -16,6 +16,8 @@ class WorkoutView extends GetView<WorkoutController> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
+      // The shell's watermark shows through.
+      backgroundColor: Colors.transparent,
       body: Obx(() {
         final total = controller.items.length;
         final done = controller.completedIds.length;

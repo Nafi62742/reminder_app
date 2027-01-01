@@ -36,7 +36,7 @@ lib/
 │   ├── profile/         # tab 4 (Settings): stats, profile, backup/restore
 │   ├── appearance/      # color and light/dark choice
 │   └── alarm/           # full-screen page of a ringing reminder
-└── widgets/             # shared widgets (TabHeader, ReminderTile)
+└── widgets/             # shared widgets (TabHeader, ReminderTile, AppWatermark)
 ```
 
 ### `app/` — wiring
@@ -162,8 +162,10 @@ lib/
 
 ### `widgets/`
 
-Widgets used by more than one module: `TabHeader` (the header of every tab)
-and `ReminderTile` (the row in the reminders list and its history).
+Widgets used by more than one module: `TabHeader` (the header of every tab),
+`ReminderTile` (the row in the reminders list and its history), and
+`AppWatermark` (the faint bell behind the splash and the tabs). The shell draws
+one watermark behind all tabs, whose `Scaffold`s are transparent.
 
 ## Data flow at a glance
 

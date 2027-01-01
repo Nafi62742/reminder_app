@@ -15,6 +15,8 @@ class ScheduleView extends GetView<ScheduleController> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      // The shell's watermark shows through.
+      backgroundColor: Colors.transparent,
       body: Obx(() {
         final total = controller.items.length;
         final done = controller.completedIds.length;

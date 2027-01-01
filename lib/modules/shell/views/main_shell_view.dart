@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../widgets/app_watermark.dart';
 import '../../profile/views/profile_view.dart';
 import '../../reminders/views/reminders_view.dart';
 import '../../schedule/views/schedule_view.dart';
@@ -26,14 +27,21 @@ class MainShellView extends GetView<MainShellController> {
     }
 
     return Scaffold(
-      body: PageView(
-        controller: controller.pageController,
-        onPageChanged: controller.onPageChanged,
-        children: const [
-          _KeptTab(child: RemindersView()),
-          _KeptTab(child: ScheduleView()),
-          _KeptTab(child: WorkoutView()),
-          _KeptTab(child: ProfileView()),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // One for all tabs, so it stays in place while they slide.
+          const RepaintBoundary(child: AppWatermark()),
+          PageView(
+            controller: controller.pageController,
+            onPageChanged: controller.onPageChanged,
+            children: const [
+              _KeptTab(child: RemindersView()),
+              _KeptTab(child: ScheduleView()),
+              _KeptTab(child: WorkoutView()),
+              _KeptTab(child: ProfileView()),
+            ],
+          ),
         ],
       ),
       bottomNavigationBar: Obx(
