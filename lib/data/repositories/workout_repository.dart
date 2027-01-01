@@ -7,15 +7,15 @@ class WorkoutRepository {
 
   final StorageService _storage;
 
-  /// Returns persisted workout items. If empty on first run, initializes with default presets.
+  /// The saved exercises. The presets are written the first time only: once a
+  /// list is saved it stays as it is, also when every exercise was deleted.
   List<WorkoutItemModel> getItems() {
-    final raw = _storage.getWorkoutItems();
-    if (raw.isEmpty) {
-      final presets = WorkoutItemModel.defaultPresets;
+    if (!_storage.hasWorkoutItems) {
+      final presets = [...WorkoutItemModel.defaultPresets];
       _persistItems(presets);
       return presets;
     }
-    final items = raw.map(WorkoutItemModel.fromJson).toList()
+    final items = _storage.getWorkoutItems().map(WorkoutItemModel.fromJson).toList()
       ..sort((a, b) => a.order.compareTo(b.order));
     return items;
   }
@@ -74,6 +74,8 @@ class WorkoutRepository {
   }
 
   Future<void> deleteItem(int id) async {
+    // Otherwise a new exercise could get this id, and its completions with it.
+    await _storage.reserveWorkoutItemId(id);
     final items = getItems()..removeWhere((i) => i.id == id);
     await _persistItems(_reindexed(items));
   }
@@ -105,8 +107,8 @@ class WorkoutRepository {
 
   int completedCountBetween(DateTime start, DateTime end) {
     var count = 0;
-    for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
-      count += completedCountFor(d);
+    for (final day in DateTimeFormatter.daysBetween(start, end)) {
+      count += completedCountFor(day);
     }
     return count;
   }

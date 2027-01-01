@@ -29,4 +29,15 @@ class DateTimeFormatter {
   static DateTime startOfDay(DateTime date) {
     return DateTime(date.year, date.month, date.day);
   }
+
+  /// Every calendar day from [start] to [end], both included. It steps by
+  /// date, not by 24 hours: a day is 23 or 25 hours when the clocks change.
+  static Iterable<DateTime> daysBetween(DateTime start, DateTime end) sync* {
+    final last = startOfDay(end);
+    for (var day = startOfDay(start);
+        !day.isAfter(last);
+        day = DateTime(day.year, day.month, day.day + 1)) {
+      yield day;
+    }
+  }
 }

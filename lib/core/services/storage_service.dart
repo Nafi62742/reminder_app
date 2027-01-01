@@ -94,6 +94,10 @@ class StorageService extends GetxService {
     return _prefs.setString(StorageKeys.scheduleCompletions, jsonEncode(all));
   }
 
+  /// False until a list was saved for the first time; an empty list counts.
+  bool get hasWorkoutItems =>
+      _prefs.getString(StorageKeys.workoutItems)?.isNotEmpty ?? false;
+
   List<Map<String, dynamic>> getWorkoutItems() {
     final raw = _prefs.getString(StorageKeys.workoutItems);
     if (raw == null || raw.isEmpty) return [];
@@ -103,6 +107,12 @@ class StorageService extends GetxService {
 
   Future<void> saveWorkoutItems(List<Map<String, dynamic>> items) {
     return _prefs.setString(StorageKeys.workoutItems, jsonEncode(items));
+  }
+
+  /// Makes sure [nextWorkoutItemId] never gives out [id] again.
+  Future<void> reserveWorkoutItemId(int id) async {
+    if (id <= (_prefs.getInt(StorageKeys.nextWorkoutItemId) ?? 0)) return;
+    await _prefs.setInt(StorageKeys.nextWorkoutItemId, id);
   }
 
   int nextWorkoutItemId() {

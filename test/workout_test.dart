@@ -30,6 +30,36 @@ void main() {
     expect(items.first.instructions, contains('chest'));
   });
 
+  test('deleting every exercise keeps the list empty', () async {
+    for (final item in workoutRepository.getItems()) {
+      await workoutRepository.deleteItem(item.id);
+    }
+    expect(workoutRepository.getItems(), isEmpty);
+
+    // Also after the app is opened again.
+    final reopened = WorkoutRepository(await StorageService().init());
+    expect(reopened.getItems(), isEmpty);
+
+    await reopened.resetToPresets();
+    expect(reopened.getItems().length, 6);
+  });
+
+  test('a new exercise never takes a deleted one\'s completions', () async {
+    final today = DateTime.now();
+    for (final item in workoutRepository.getItems()) {
+      await workoutRepository.toggleCompletion(item.id, today);
+      await workoutRepository.deleteItem(item.id);
+    }
+
+    final added = await workoutRepository.addItem(
+      title: 'Rowing',
+      instructions: 'Steady pace.',
+      durationMinutes: 10,
+      targetReps: 1,
+    );
+    expect(workoutRepository.completionsFor(today), isNot(contains(added.id)));
+  });
+
   test('customizing reps updates the routine', () async {
     final items = workoutRepository.getItems();
     final first = items.first;

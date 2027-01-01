@@ -56,7 +56,7 @@ class ProfileController extends GetxController {
   void refreshStats() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    final weekStart = DateTime(today.year, today.month, today.day - (today.weekday - 1));
     final monthStart = DateTime(today.year, today.month, 1);
 
     totalItems.value = _scheduleRepository.getItems().length;

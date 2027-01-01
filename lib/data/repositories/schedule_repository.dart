@@ -87,8 +87,8 @@ class ScheduleRepository {
 
   int completedCountBetween(DateTime start, DateTime end) {
     var count = 0;
-    for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
-      count += completedCountFor(d);
+    for (final day in DateTimeFormatter.daysBetween(start, end)) {
+      count += completedCountFor(day);
     }
     return count;
   }

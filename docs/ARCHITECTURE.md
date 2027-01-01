@@ -117,8 +117,8 @@ lib/
     After that, position is governed by the persisted `order`, which is
     re-sequenced after any add/delete/reorder (`_reindexed`).
 - `repositories/workout_repository.dart` — the same for exercises. New ones go
-  to the end. An empty list is filled with the presets when it is read, so
-  deleting every exercise brings them back.
+  to the end. The presets are written only when no list was ever saved, so a
+  list the user emptied stays empty.
 
 ### `modules/` — features
 

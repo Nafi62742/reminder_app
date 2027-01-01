@@ -79,8 +79,8 @@ class RemindersController extends GetxController {
     for (int i = 4; i >= 0; i--) {
       final targetDate = DateTime(now.year, now.month - i, 1);
       final monthStart = targetDate;
-      final monthEnd = DateTime(targetDate.year, targetDate.month + 1, 1).subtract(const Duration(days: 1));
-      
+      final monthEnd = DateTime(targetDate.year, targetDate.month + 1, 0); // its last day
+
       final label = DateFormat('MMM').format(monthStart);
       final count = _scheduleRepository.completedCountBetween(monthStart, monthEnd);
       stats.add(MonthlyScheduleStat(label, count));
